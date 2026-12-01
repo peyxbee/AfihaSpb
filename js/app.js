@@ -1,3 +1,4 @@
+import { account, api, favoriteButton } from "./account.js";
 const $ = selector => document.querySelector(selector);
 const root = new URL("../", import.meta.url);
 const today = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Moscow"}).format(new Date());
@@ -143,18 +144,47 @@ function detail(e) {
   weather(e.date,forecast);
 }
 async function start() {
-  const form = $(".contact-form");
-  if (form) form.onsubmit = event => {
+  const user = await account(validate);
+  const form = $("#contact-message")?.form;
+  if (form) form.onsubmit = async event => {
     event.preventDefault();
-    if (validate(form)) form.querySelector('[role="status"]').textContent = "Сообщение прошло проверку. В учебной форме данные не сохраняются.";
+    const status = form.querySelector('[role="status"]');
+    status.textContent = "";
+    if (!validate(form)) return;
+    try {
+      const result = await api("feedback","POST",Object.fromEntries(new FormData(form)));
+      status.textContent = result.message;
+      form.reset();
+    } catch (error) { status.textContent = error.message; }
   };
+  if ($("#favorites") && user) {
+    async function refresh() {
+      const saved = await api("favorites");
+      const target = $("#favorites");
+      cards(target,saved,"Пока ничего не сохранено. Выберите мероприятие в афише.");
+      target.querySelectorAll(".event-card__content").forEach((card,index) => {
+        card.append(favoriteButton(saved[index],true,() => refresh().catch(showError)));
+      });
+    }
+    await refresh();
+  }
   if (!$("#detail,#home,#filters")) return;
-  const res = await fetch(new URL("data/events.json",root));
-  if (!res.ok) throw Error("Каталог недоступен");
-  const events = await res.json();
+  const events = await api("events");
   if ($("#home")) cards($("#home"),events.slice(0,5));
   if ($("#filters")) { filters(events); calendar(events); }
-  if ($("#detail")) detail(events.find(e => location.pathname.endsWith("/"+e.slug+".html")));
+  if ($("#detail")) {
+    const event = events.find(e => location.pathname.endsWith("/"+e.slug+".html"));
+    if (!event) throw Error("Мероприятие не найдено.");
+    detail(event);
+    const panel = $(".event-detail__info");
+    if (user) {
+      const saved = await api("favorites");
+      panel.append(favoriteButton(event,saved.some(e => e.id === event.id)));
+    } else panel.append(link("Войти для добавления в избранное","favorites.html","button"));
+  }
 }
-start().catch(() => $("main").prepend(element("p","Не удалось загрузить мероприятия. Обновите страницу.")));
+function showError(error) {
+  $("main").prepend(element("p",error.message || "Сервис недоступен. Обновите страницу."));
+}
+start().catch(showError);
 

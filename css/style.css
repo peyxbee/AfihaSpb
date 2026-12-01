@@ -588,3 +588,7 @@ h3 {
 .form-field, .form-field input, .form-field select { min-width: 0; }
 .form-field small { color: #ffbcab; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--color-accent-hover); outline-offset: 2px; }
+
+.account-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); align-items: start; }
+.site-nav { flex-wrap: wrap; overflow-wrap: anywhere; }
+.event-detail__info .button { margin: .25rem; }

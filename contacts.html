@@ -11,6 +11,7 @@
     <title>Контакты — ВЫХОДИ В ГОРОД</title>
     <link rel="stylesheet" href="css/style.css">
 <script type="module" src="js/app.js"></script>
+<link rel="icon" href="images/logo.svg">
 </head>
 <body>
     <header class="site-header">
@@ -99,7 +100,7 @@
                             <div class="form-field">
                                 <label for="contact-name">Твоё имя</label>
                                 <input
-                                    id="contact-name"
+                                    maxlength="100" id="contact-name"
                                     name="name"
                                     type="text"
                                     placeholder="Как к тебе обращаться"
@@ -134,7 +135,7 @@
                             <div class="form-field">
                                 <label for="contact-message">Сообщение</label>
                                 <textarea
-                                    id="contact-message"
+                                    maxlength="4000" id="contact-message"
                                     name="message"
                                     rows="5"
                                     placeholder="Напиши своё сообщение"
@@ -174,3 +175,4 @@
     </footer>
 </body>
 </html>
+

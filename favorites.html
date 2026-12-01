@@ -11,6 +11,7 @@
     <title>Избранное — ВЫХОДИ В ГОРОД</title>
     <link rel="stylesheet" href="css/style.css">
 <script type="module" src="js/app.js"></script>
+<link rel="icon" href="images/logo.svg">
 </head>
 <body>
     <header class="site-header">
@@ -30,143 +31,12 @@
         </div>
     </header>
 
-    <main>
-        <section class="section">
-            <div class="container">
-                <p class="eyebrow">Твоя личная подборка</p>
-
-                <h1>Избранное</h1>
-
-                <p class="section__description">
-                    Здесь собраны примеры мероприятий, которые можно сохранить,
-                    чтобы вернуться к ним позже. В этой версии сайта список
-                    демонстрационный.
-                </p>
-
-                <div class="event-grid">
-                    <article class="event-card">
-                        <img
-                            class="event-card__image"
-                            src="images/events/concert.jpg"
-                            alt="Сцена с музыкальными инструментами и концертным освещением"
-                            width="600"
-                            height="375"
-                        >
-
-                        <div class="event-card__content">
-                            <p class="eyebrow">Музыка</p>
-                            <h2 class="event-card__title">Вечер живой музыки</h2>
-
-                            <ul class="event-card__details">
-                                <li>21 октября · 19:00</li>
-                                <li>Клуб «Север», демонстрационный адрес</li>
-                            </ul>
-
-                            <p class="event-card__price">1 200 ₽</p>
-
-                            <a class="button" href="events/concert.html">
-                                Подробнее
-                            </a>
-
-                            <p>
-                                <button
-                                    class="button button--secondary"
-                                    type="button"
-                                    aria-label="Убрать вечер живой музыки из избранного — демонстрационная кнопка"
-                                    disabled
-                                >
-                                    Убрать из избранного
-                                </button>
-                            </p>
-                        </div>
-                    </article>
-
-                    <article class="event-card">
-                        <img
-                            class="event-card__image"
-                            src="images/events/exhibition.jpg"
-                            alt="Выставочное пространство с картинами и современными арт-объектами"
-                            width="600"
-                            height="375"
-                        >
-
-                        <div class="event-card__content">
-                            <p class="eyebrow">Искусство</p>
-                            <h2 class="event-card__title">Выставка современного искусства</h2>
-
-                            <ul class="event-card__details">
-                                <li>22 октября · 12:00</li>
-                                <li>Арт-пространство «Линия», демонстрационный адрес</li>
-                            </ul>
-
-                            <p class="event-card__price">500 ₽</p>
-
-                            <a class="button" href="events/exhibition.html">
-                                Подробнее
-                            </a>
-
-                            <p>
-                                <button
-                                    class="button button--secondary"
-                                    type="button"
-                                    aria-label="Убрать выставку современного искусства из избранного — демонстрационная кнопка"
-                                    disabled
-                                >
-                                    Убрать из избранного
-                                </button>
-                            </p>
-                        </div>
-                    </article>
-
-                    <article class="event-card">
-                        <img
-                            class="event-card__image"
-                            src="images/events/festival.jpg"
-                            alt="Открытая площадка фестиваля с людьми и праздничным оформлением"
-                            width="600"
-                            height="375"
-                        >
-
-                        <div class="event-card__content">
-                            <p class="eyebrow">Город</p>
-                            <h2 class="event-card__title">Фестиваль городских культур</h2>
-
-                            <ul class="event-card__details">
-                                <li>24 октября · 13:00</li>
-                                <li>Городская площадка, демонстрационный адрес</li>
-                            </ul>
-
-                            <p class="event-card__price">Бесплатно</p>
-
-                            <a class="button" href="events/festival.html">
-                                Подробнее
-                            </a>
-
-                            <p>
-                                <button
-                                    class="button button--secondary"
-                                    type="button"
-                                    aria-label="Убрать фестиваль городских культур из избранного — демонстрационная кнопка"
-                                    disabled
-                                >
-                                    Убрать из избранного
-                                </button>
-                            </p>
-                        </div>
-                    </article>
-                </div>
-
-                <p class="section__description">
-                    Примечание: карточки приведены для демонстрации интерфейса.
-                    Удаление из избранного пока не реализовано.
-                </p>
-
-                <a class="button button--secondary" href="catalog.html">
-                    Перейти к афише
-                </a>
-            </div>
-        </section>
-    </main>
+    <main class="container section"><h1>Избранное</h1><div id="accounts" hidden><p>Войди, чтобы сохранить свою подборку.</p><div class="account-grid"><form id="login" class="contact-form content-panel" novalidate><h2>Вход</h2><div class="form-field"><label for="login-email">Email</label><input id="login-email" type="email" name="email" autocomplete="email" required></div>
+<div class="form-field"><label for="login-password">Пароль (8–128 символов)</label><input id="login-password" type="password" name="password" minlength="8" maxlength="128" autocomplete="current-password" required></div>
+<button class="button">Войти</button><p role="status"></p></form><form id="register" class="contact-form content-panel" novalidate><h2>Регистрация</h2><div class="form-field"><label for="register-name">Имя</label><input id="register-name" type="text" name="name" maxlength="100" autocomplete="name" required></div>
+<div class="form-field"><label for="register-email">Email</label><input id="register-email" type="email" name="email" autocomplete="email" required></div>
+<div class="form-field"><label for="register-password">Пароль (8–128 символов)</label><input id="register-password" type="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required></div>
+<button class="button">Создать аккаунт</button><p role="status"></p></form></div></div><div class="event-grid" id="favorites"></div></main>
 
     <footer class="site-footer">
         <div class="container site-footer__inner">
@@ -188,3 +58,4 @@
     </footer>
 </body>
 </html>
+
