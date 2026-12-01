@@ -10,6 +10,7 @@
   >
   <title>ВЫХОДИ В ГОРОД — афиша Петербурга</title>
   <link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/app.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -53,132 +54,15 @@
     <section class="container section" aria-labelledby="events-heading">
       <div class="section__header">
         <p class="eyebrow">Выбирай впечатления</p>
-        <h2 id="events-heading">Ближайшие события</h2>
+        <h2 id="events-heading">Подборка мероприятий</h2>
         <p class="section__description">
           Примеры мероприятий для демонстрации работы сайта.
           Названия, даты, места и цены условные.
         </p>
       </div>
 
-      <section class="event-group" aria-labelledby="today-heading">
-        <h3 class="event-group__title" id="today-heading">Сегодня</h3>
-
-        <div class="event-grid">
-          <article class="event-card">
-            <img
-              class="event-card__image"
-              src="images/events/concert.jpg"
-              alt="Сцена музыкального концерта с освещением"
-              width="600"
-              height="375"
-            >
-            <div class="event-card__content">
-              <h3 class="event-card__title">
-                <a href="events/concert.html">Вечер живой музыки</a>
-              </h3>
-              <div class="event-card__details">
-                <span>21 октября 2026 · 19:00</span>
-                <span>Клуб «Север» — условный адрес</span>
-              </div>
-              <p class="event-card__price">1 200 ₽ · условная цена</p>
-            </div>
-          </article>
-
-          <article class="event-card">
-            <img
-              class="event-card__image"
-              src="images/events/theatre.jpg"
-              alt="Театральная сцена перед началом спектакля"
-              width="600"
-              height="375"
-            >
-            <div class="event-card__content">
-              <h3 class="event-card__title">
-                <a href="events/theatre.html">Современный спектакль</a>
-              </h3>
-              <div class="event-card__details">
-                <span>21 октября 2026 · 20:00</span>
-                <span>Театральная студия — условный адрес</span>
-              </div>
-              <p class="event-card__price">900 ₽ · условная цена</p>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="event-group" aria-labelledby="tomorrow-heading">
-        <h3 class="event-group__title" id="tomorrow-heading">Завтра</h3>
-
-        <div class="event-grid">
-          <article class="event-card">
-            <img
-              class="event-card__image"
-              src="images/events/exhibition.jpg"
-              alt="Картины на стенах выставочного зала"
-              width="600"
-              height="375"
-            >
-            <div class="event-card__content">
-              <h3 class="event-card__title">
-                <a href="events/exhibition.html">Выставка современного искусства</a>
-              </h3>
-              <div class="event-card__details">
-                <span>22 октября 2026 · 12:00</span>
-                <span>Арт-пространство — условный адрес</span>
-              </div>
-              <p class="event-card__price">500 ₽ · условная цена</p>
-            </div>
-          </article>
-
-          <article class="event-card">
-            <img
-              class="event-card__image"
-              src="images/events/workshop.jpg"
-              alt="Материалы для творческого мастер-класса"
-              width="600"
-              height="375"
-            >
-            <div class="event-card__content">
-              <h3 class="event-card__title">
-                <a href="events/workshop.html">Мастер-класс по иллюстрации</a>
-              </h3>
-              <div class="event-card__details">
-                <span>22 октября 2026 · 15:00</span>
-                <span>Творческая мастерская — условный адрес</span>
-              </div>
-              <p class="event-card__price">700 ₽ · условная цена</p>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="event-group" aria-labelledby="weekend-heading">
-        <h3 class="event-group__title" id="weekend-heading">На выходных</h3>
-
-        <div class="event-grid">
-          <article class="event-card">
-            <img
-              class="event-card__image"
-              src="images/events/festival.jpg"
-              alt="Городской фестиваль с посетителями на открытой площадке"
-              width="600"
-              height="375"
-            >
-            <div class="event-card__content">
-              <h3 class="event-card__title">
-                <a href="events/festival.html">Фестиваль городских культур</a>
-              </h3>
-              <div class="event-card__details">
-                <span>24 октября 2026 · 13:00</span>
-                <span>Городская площадка — условный адрес</span>
-              </div>
-              <p class="event-card__price">Бесплатно · условие примера</p>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <a class="button button--secondary" href="catalog.html">
+      <div class="event-grid" id="home"></div>
+<a class="button button--secondary" href="catalog.html">
         Все мероприятия
       </a>
     </section>

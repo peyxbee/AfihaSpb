@@ -577,3 +577,14 @@ h3 {
     padding: 18px;
   }
 }
+
+.month-nav, .days { max-width: 32rem; margin-block: 1rem; }
+.month-nav { display: flex; align-items: center; justify-content: space-between; }
+.days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; text-align: center; }
+.days button, .month-nav button { color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-small); min-height: 44px; cursor: pointer; }
+.days small { display: block; color: var(--color-accent); }
+.days [aria-current=date] { border: 2px solid var(--color-accent); }
+.days [aria-pressed=true], .days [aria-pressed=true] small { background: var(--color-accent); color: var(--color-background); }
+.form-field, .form-field input, .form-field select { min-width: 0; }
+.form-field small { color: #ffbcab; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--color-accent-hover); outline-offset: 2px; }

@@ -10,6 +10,7 @@
     >
     <title>Контакты — ВЫХОДИ В ГОРОД</title>
     <link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/app.js"></script>
 </head>
 <body>
     <header class="site-header">
@@ -91,11 +92,10 @@
                         <h2 id="feedback-title">Форма обратной связи</h2>
 
                         <p>
-                            Заполни поля, чтобы посмотреть, как выглядит форма
-                            на сайте. Отправка сообщений пока не реализована.
+                            Заполни форму обратной связи.
                         </p>
 
-                        <form class="contact-form" action="#" method="get">
+                        <form class="contact-form" novalidate>
                             <div class="form-field">
                                 <label for="contact-name">Твоё имя</label>
                                 <input
@@ -146,10 +146,7 @@
                                 Отправить сообщение
                             </button>
 
-                            <p>
-                                Демонстрация: форма не отправляет сообщения
-                                на сервер и не сохраняет введённые данные.
-                            </p>
+                            <p role="status"></p>
                         </form>
                     </section>
                 </div>
