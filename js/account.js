@@ -28,20 +28,57 @@ export async function account(validate) {
     };
     nav.append(logout);
   }
-  const forms = document.querySelector("#accounts");
-  if (forms) {
-    forms.hidden = Boolean(user);
-    for (const form of forms.querySelectorAll("form")) form.onsubmit = async event => {
-      event.preventDefault();
-      const status = form.querySelector('[role="status"]');
+  const card = document.querySelector("#accounts");
+  if (card && !user) {
+    card.hidden = false;
+    const form = card.querySelector("form");
+    const submit = form.querySelector("[type=submit]");
+    const toggle = card.querySelector("#switch-account");
+    const status = form.querySelector("[role=status]");
+    let registering = false;
+
+    function changeMode() {
+      registering = !registering;
+      form.elements.name.disabled = !registering;
+      form.elements.name.required = registering;
+      card.querySelector("#name-field").hidden = !registering;
+      form.elements.password.autocomplete = registering ? "new-password" : "current-password";
+      form.elements.password.placeholder = registering ? "От 8 до 128 символов" : "";
+      card.querySelector("h2").textContent = registering ? "Создать аккаунт" : "Вход в аккаунт";
+      card.querySelector("#account-prompt").textContent = registering ? "Уже есть аккаунт?" : "Ещё нет аккаунта?";
+      toggle.textContent = registering ? "Войти" : "Зарегистрироваться";
+      submit.textContent = registering ? "Создать аккаунт" : "Войти";
       status.textContent = "";
-      if (!validate(form)) return;
+      form.querySelectorAll("small").forEach(error => { error.textContent = ""; });
+      form.querySelectorAll("input").forEach(input => {
+        input.setCustomValidity("");
+        input.removeAttribute("aria-invalid");
+      });
+    }
+    toggle.onclick = () => {
+      changeMode();
+      (registering ? form.elements.name : form.elements.email).focus();
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      status.textContent = "";
+      if (submit.disabled || !validate(form)) return;
+      const {name, email, password} = Object.fromEntries(new FormData(form));
+      submit.disabled = toggle.disabled = true;
+      let created = false;
       try {
-        const result = await api(form.id,"POST",Object.fromEntries(new FormData(form)));
-        form.reset();
-        if (form.id === "login") location.reload();
-        else status.textContent = result.message;
-      } catch (error) { status.textContent = error.message; }
+        if (registering) {
+          await api("register", "POST", {name, email, password});
+          created = true;
+        }
+        await api("login", "POST", {email, password});
+        location.reload();
+      } catch (error) {
+        if (created) changeMode();
+        status.textContent = (created ? "Аккаунт создан. Повторите вход. " : "") + error.message;
+      } finally {
+        submit.disabled = toggle.disabled = false;
+      }
     };
   }
   return user;
@@ -63,5 +100,6 @@ export function favoriteButton(event, saved, onChange) {
   };
   return button;
 }
+
 
 

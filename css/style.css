@@ -589,6 +589,10 @@ h3 {
 .form-field small { color: #ffbcab; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--color-accent-hover); outline-offset: 2px; }
 
-.account-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); align-items: start; }
+.account-card { max-width: 28rem; margin: 2rem auto; }
+.account-card [hidden], .account-card[hidden], .account-card [role=status]:empty { display: none; }
+.account-card > h2, .account-card > p { text-align: center; }
+#switch-account { font: inherit; color: var(--color-accent); background: transparent; border: 0; text-decoration: underline; cursor: pointer; }
 .site-nav { flex-wrap: wrap; overflow-wrap: anywhere; }
 .event-detail__info .button { margin: .25rem; }
+

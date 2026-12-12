@@ -31,12 +31,32 @@
         </div>
     </header>
 
-    <main class="container section"><h1>Избранное</h1><div id="accounts" hidden><p>Войди, чтобы сохранить свою подборку.</p><div class="account-grid"><form id="login" class="contact-form content-panel" novalidate><h2>Вход</h2><div class="form-field"><label for="login-email">Email</label><input id="login-email" type="email" name="email" autocomplete="email" required></div>
-<div class="form-field"><label for="login-password">Пароль (8–128 символов)</label><input id="login-password" type="password" name="password" minlength="8" maxlength="128" autocomplete="current-password" required></div>
-<button class="button">Войти</button><p role="status"></p></form><form id="register" class="contact-form content-panel" novalidate><h2>Регистрация</h2><div class="form-field"><label for="register-name">Имя</label><input id="register-name" type="text" name="name" maxlength="100" autocomplete="name" required></div>
-<div class="form-field"><label for="register-email">Email</label><input id="register-email" type="email" name="email" autocomplete="email" required></div>
-<div class="form-field"><label for="register-password">Пароль (8–128 символов)</label><input id="register-password" type="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required></div>
-<button class="button">Создать аккаунт</button><p role="status"></p></form></div></div><div class="event-grid" id="favorites"></div></main>
+    <main class="container section">
+        <h1>Избранное</h1>
+        <section id="accounts" class="content-panel account-card" hidden aria-labelledby="account-heading">
+            <h2 id="account-heading">Вход в аккаунт</h2>
+            <form id="account-form" class="contact-form" novalidate>
+                <div id="name-field" class="form-field" hidden>
+                    <label for="account-name">Имя</label>
+                    <input id="account-name" name="name" autocomplete="name" maxlength="100" disabled>
+                </div>
+                <div class="form-field">
+                    <label for="account-email">Электронная почта</label>
+                    <input id="account-email" name="email" type="email" autocomplete="email" required>
+                </div>
+                <div class="form-field">
+                    <label for="account-password">Пароль</label>
+                    <input id="account-password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required>
+                </div>
+                <button type="submit" class="button">Войти</button>
+                <p role="status"></p>
+            </form>
+            <p><span id="account-prompt">Ещё нет аккаунта?</span>
+                <button type="button" id="switch-account">Зарегистрироваться</button>
+            </p>
+        </section>
+        <div class="event-grid" id="favorites"></div>
+    </main>
 
     <footer class="site-footer">
         <div class="container site-footer__inner">
@@ -58,4 +78,5 @@
     </footer>
 </body>
 </html>
+
 
