@@ -2,4 +2,12 @@
 __pycache__/
 *.sqlite*
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.py[cod]
+*.db
+*.db-*
+.pytest_cache/
 

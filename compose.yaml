@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    ports:
+      - "${PORT:-8000}:${PORT:-8000}"
+    environment:
+      PORT: "${PORT:-8000}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-0}"
+      AFISHA_DB: "${AFISHA_DB:-data/afisha.sqlite3}"
+    volumes:
+      - afisha-data:/state
+volumes:
+  afisha-data:

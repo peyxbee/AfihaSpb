@@ -1,0 +1,15 @@
+**
+!server.py
+!manage.py
+!requirements.txt
+!*.html
+!css/
+!css/*.css
+!js/
+!js/*.js
+!images/
+!images/**
+!events/
+!events/*.html
+!data/
+!data/events.json

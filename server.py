@@ -31,6 +31,7 @@ def connect():
 
 
 def initialize():
+    DATABASE.parent.mkdir(parents=True, exist_ok=True)
     with closing(connect()) as db, db:
         db.executescript("""
             CREATE TABLE IF NOT EXISTS events (
@@ -68,6 +69,14 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+secure_cookie = {"0": False, "1": True}[os.getenv("COOKIE_SECURE", "0")]
+
+
+@app.get("/health")
+def health():
+    with closing(connect()) as db:
+        db.execute("SELECT id FROM events LIMIT 1").fetchone()
+    return {"status": "ok"}
 
 
 @app.exception_handler(RequestValidationError)
@@ -159,7 +168,7 @@ def login(data: Login, response: Response, db: DB, session: str = Cookie(default
     with db:
         db.execute("DELETE FROM sessions WHERE expires<=? OR token_hash=?", (int(time.time()), digest(session)))
         db.execute("INSERT INTO sessions VALUES(?,?,?)", (digest(token), row["id"], int(time.time())+lifetime))
-    response.set_cookie("session", token, httponly=True, samesite="strict", max_age=lifetime)
+    response.set_cookie("session", token, secure=secure_cookie, httponly=True, samesite="strict", max_age=lifetime)
     return {"name": row["name"]}
 
 
@@ -168,7 +177,7 @@ def logout(db: DB, current: User, session: str = Cookie(default="")):
     with db:
         db.execute("DELETE FROM sessions WHERE token_hash=?", (digest(session),))
     response = Response(status_code=204)
-    response.delete_cookie("session")
+    response.delete_cookie("session", secure=secure_cookie, httponly=True, samesite="strict")
     return response
 
 
