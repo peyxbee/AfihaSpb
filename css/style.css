@@ -286,6 +286,7 @@ h3 {
 }
 
 .event-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -323,6 +324,23 @@ h3 {
 
 .event-card__title a {
   color: var(--color-text);
+}
+
+.event-card__title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.event-card__title a:focus-visible::after {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+  border-radius: var(--radius-medium);
+}
+
+.event-card button {
+  position: relative;
+  z-index: 1;
 }
 
 .event-card__title a:hover {
