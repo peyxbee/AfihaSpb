@@ -53,13 +53,14 @@ def initialize():
               id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL,
               topic TEXT NOT NULL, message TEXT NOT NULL);
         """)
-        # Файл начального наполнения читается только при создании каталога.
+        rows = json.loads((ROOT / "data/events.json").read_text(encoding="utf-8"))
         db.execute("BEGIN IMMEDIATE")
         if not db.execute("SELECT 1 FROM events LIMIT 1").fetchone():
-            rows = json.loads((ROOT / "data/events.json").read_text(encoding="utf-8"))
             db.executemany("""INSERT INTO events VALUES
                 (:id,:slug,:title,:image,:alt,:date,:time,:category,:venue,:address,
                  :price,:terms,:intro,:description,:extra)""", rows)
+        else:
+            db.executemany("UPDATE events SET date=:date WHERE slug=:slug AND date<>:date", rows)
 
 
 @asynccontextmanager
