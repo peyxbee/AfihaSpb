@@ -7,7 +7,6 @@ COPY server.py manage.py *.html ./
 COPY data/events.json data/events.json
 COPY css/ css/
 COPY js/ js/
-COPY events/ events/
 COPY images/ images/
 RUN useradd --uid 10001 --no-create-home afisha && mkdir -p /state && chown afisha /state
 WORKDIR /state

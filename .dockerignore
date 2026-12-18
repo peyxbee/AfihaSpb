@@ -9,7 +9,5 @@
 !js/*.js
 !images/
 !images/**
-!events/
-!events/*.html
 !data/
 !data/events.json

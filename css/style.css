@@ -14,7 +14,7 @@
   --color-border: #40565d;
 
   --container-width: 1200px;
-  --page-padding: 24px;
+  --page-padding: clamp(12px, 4vw, 24px);
 
   --radius-small: 8px;
   --radius-medium: 14px;
@@ -315,7 +315,7 @@ h3 {
   flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  padding: 20px;
+  padding: clamp(12px, 4vw, 20px);
 }
 
 .event-card__title {
@@ -537,7 +537,6 @@ h3 {
 
 @media (max-width: 600px) {
   :root {
-    --page-padding: 16px;
   }
 
   .site-header__inner {
@@ -584,10 +583,6 @@ h3 {
   .site-footer__inner {
     flex-direction: column;
     gap: 20px;
-  }
-
-  .event-card__content {
-    padding: 16px;
   }
 
   .event-detail__info,

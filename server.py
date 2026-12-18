@@ -1,24 +1,30 @@
 import hashlib
+import ipaddress
 import json
 import os
 import secrets
 import sqlite3
 import time
 from contextlib import asynccontextmanager, closing
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from fastapi import Cookie, Depends, FastAPI, HTTPException, Response
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
 from typing import Annotated
 
 ROOT = Path(__file__).resolve().parent
 DATABASE = Path(os.environ.get("AFISHA_DB", ROOT / "data" / "afisha.sqlite3"))
+EVENTS = json.loads((ROOT / "data/events.json").read_text(encoding="utf-8"))
+EVENT_OFFSETS = {event["slug"]: event["dayOffset"] for event in EVENTS}
+MOSCOW = timezone(timedelta(hours=3))
 hasher = PasswordHasher()
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
@@ -28,6 +34,18 @@ def connect():
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     return db
+
+
+def dated_events(rows):
+    today = datetime.now(MOSCOW).date()
+    result = []
+    for row in rows:
+        event = dict(row)
+        offset = EVENT_OFFSETS.get(event["slug"])
+        if offset is not None:
+            event["date"] = (today + timedelta(days=offset)).isoformat()
+        result.append(event)
+    return result
 
 
 def initialize():
@@ -53,14 +71,20 @@ def initialize():
               id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL,
               topic TEXT NOT NULL, message TEXT NOT NULL);
         """)
-        rows = json.loads((ROOT / "data/events.json").read_text(encoding="utf-8"))
         db.execute("BEGIN IMMEDIATE")
+        if "created_at" not in {row["name"] for row in db.execute("PRAGMA table_info(feedback)")}:
+            db.execute("ALTER TABLE feedback ADD COLUMN created_at INTEGER")
+        db.execute("CREATE INDEX IF NOT EXISTS feedback_email_created ON feedback(lower(email), created_at)")
+        db.execute("""CREATE TABLE IF NOT EXISTS rate_requests (
+            action TEXT NOT NULL, client TEXT NOT NULL, created_at INTEGER NOT NULL
+        )""")
+        db.execute("CREATE INDEX IF NOT EXISTS rate_requests_time ON rate_requests(created_at)")
+        db.execute("""CREATE INDEX IF NOT EXISTS rate_requests_client
+            ON rate_requests(action, client, created_at)""")
         if not db.execute("SELECT 1 FROM events LIMIT 1").fetchone():
             db.executemany("""INSERT INTO events VALUES
                 (:id,:slug,:title,:image,:alt,:date,:time,:category,:venue,:address,
-                 :price,:terms,:intro,:description,:extra)""", rows)
-        else:
-            db.executemany("UPDATE events SET date=:date WHERE slug=:slug AND date<>:date", rows)
+                 :price,:terms,:intro,:description,:extra)""", dated_events(EVENTS))
 
 
 @asynccontextmanager
@@ -70,7 +94,9 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
-secure_cookie = {"0": False, "1": True}[os.getenv("COOKIE_SECURE", "0")]
+secure_cookie = os.getenv("COOKIE_SECURE", "0").strip().lower() in {"1", "true", "yes"}
+feedback_bearer = HTTPBearer(auto_error=False)
+trust_pythonanywhere_proxy = os.getenv("AFISHA_TRUST_PYTHONANYWHERE_PROXY") == "1"
 
 
 @app.get("/health")
@@ -93,6 +119,26 @@ def database():
 
 
 DB = Annotated[sqlite3.Connection, Depends(database)]
+
+
+def enforce_rate(db, request, action, limit, window):
+    now = int(time.time())
+    client = request.client.host if request.client else "unknown"
+    if trust_pythonanywhere_proxy:
+        try:
+            # PythonAnywhere выставляет этот заголовок на своём балансировщике.
+            client = str(ipaddress.ip_address(request.headers.get("X-Real-IP", "")))
+        except ValueError:
+            pass
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("DELETE FROM rate_requests WHERE created_at<=?", (now - 3600,))
+        count, oldest = db.execute("""SELECT COUNT(*), MIN(created_at) FROM rate_requests
+            WHERE action=? AND client=? AND created_at>?""", (action, client, now - window)).fetchone()
+        if count >= limit:
+            raise HTTPException(429, "Слишком много запросов. Попробуйте позже.",
+                                headers={"Retry-After": str(oldest + window - now)})
+        db.execute("INSERT INTO rate_requests VALUES (?,?,?)", (action, client, now))
 
 
 class Login(BaseModel):
@@ -134,7 +180,7 @@ User = Annotated[dict, Depends(user)]
 
 @app.get("/api/events")
 def events(db: DB):
-    return [dict(row) for row in db.execute("SELECT * FROM events ORDER BY id")]
+    return dated_events(db.execute("SELECT * FROM events ORDER BY id"))
 
 
 @app.get("/api/events/{event_id}")
@@ -142,11 +188,20 @@ def event(event_id: int, db: DB):
     row = db.execute("SELECT * FROM events WHERE id=?", (event_id,)).fetchone()
     if not row:
         raise HTTPException(404, "Мероприятие не найдено.")
-    return dict(row)
+    return dated_events([row])[0]
+
+
+@app.get("/api/events/by-slug/{slug}")
+def event_by_slug(slug: str, db: DB):
+    row = db.execute("SELECT * FROM events WHERE slug=?", (slug,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Мероприятие не найдено.")
+    return dated_events([row])[0]
 
 
 @app.post("/api/register", status_code=201)
-def register(data: Registration, db: DB):
+def register(data: Registration, request: Request, db: DB):
+    enforce_rate(db, request, "register", 5, 60)
     try:
         with db:
             db.execute("INSERT INTO users(name,email,password_hash) VALUES(?,?,?)",
@@ -157,7 +212,8 @@ def register(data: Registration, db: DB):
 
 
 @app.post("/api/login")
-def login(data: Login, response: Response, db: DB, session: str = Cookie(default="")):
+def login(data: Login, request: Request, response: Response, db: DB, session: str = Cookie(default="")):
+    enforce_rate(db, request, "login", 10, 60)
     row = db.execute("SELECT * FROM users WHERE email=?", (data.email.lower(),)).fetchone()
     try:
         if row is None or not hasher.verify(row["password_hash"], data.password):
@@ -189,8 +245,8 @@ def profile(current: User):
 
 @app.get("/api/favorites")
 def favorites(db: DB, current: User):
-    return [dict(row) for row in db.execute("""SELECT e.* FROM events e JOIN favorites f
-        ON e.id=f.event_id WHERE f.user_id=? ORDER BY f.id""", (current["id"],))]
+    return dated_events(db.execute("""SELECT e.* FROM events e JOIN favorites f
+        ON e.id=f.event_id WHERE f.user_id=? ORDER BY f.id""", (current["id"],)))
 
 
 @app.put("/api/favorites/{event_id}", status_code=204)
@@ -210,15 +266,50 @@ def remove_favorite(event_id: int, db: DB, current: User):
 
 
 @app.post("/api/feedback", status_code=201)
-def feedback(data: Message, db: DB):
+def feedback(data: Message, request: Request, db: DB):
+    enforce_rate(db, request, "feedback", 30, 3600)
+    email = data.email.lower()
+    now = int(time.time())
     with db:
-        db.execute("INSERT INTO feedback(name,email,topic,message) VALUES(?,?,?,?)",
-                   (data.name, data.email, data.topic, data.message))
+        db.execute("BEGIN IMMEDIATE")
+        count, oldest = db.execute("""SELECT COUNT(*), MIN(created_at) FROM feedback
+            WHERE lower(email)=? AND created_at>?""", (email, now - 3600)).fetchone()
+        if count >= 5:
+            raise HTTPException(429, "С этого email уже отправлено пять сообщений за час.",
+                                headers={"Retry-After": str(oldest + 3600 - now)})
+        db.execute("INSERT INTO feedback(name,email,topic,message,created_at) VALUES(?,?,?,?,?)",
+                   (data.name, email, data.topic, data.message, now))
     return {"message": "Спасибо! Сообщение сохранено."}
 
 
-for folder in ["js", "css", "images", "events"]:
+@app.get("/api/admin/feedback")
+def admin_feedback(
+    db: DB,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(feedback_bearer)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
+):
+    admin_token = os.getenv("AFISHA_ADMIN_TOKEN", "")
+    if not admin_token or credentials is None or not secrets.compare_digest(
+        credentials.credentials.encode(), admin_token.encode()
+    ):
+        raise HTTPException(401, "Требуется токен администратора.", headers={"WWW-Authenticate": "Bearer"})
+    return [dict(row) for row in db.execute("""SELECT id,name,email,topic,message,created_at
+        FROM feedback ORDER BY id DESC LIMIT ? OFFSET ?""", (limit, offset))]
+
+
+for folder in ["js", "css", "images"]:
     app.mount("/"+folder, StaticFiles(directory=ROOT / folder), name=folder)
+
+
+@app.get("/events/{slug}", include_in_schema=False)
+def event_page(slug: str, db: DB):
+    # Старые закладки на /events/slug.html ведут на тот же материал.
+    canonical_slug = slug.removesuffix(".html")
+    event_by_slug(canonical_slug, db)
+    if slug != canonical_slug:
+        return RedirectResponse("/events/" + canonical_slug, status_code=308)
+    return FileResponse(ROOT / "event.html")
 
 
 @app.get("/")
