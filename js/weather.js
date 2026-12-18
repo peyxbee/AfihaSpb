@@ -9,7 +9,7 @@ export async function weather(date, target) {
   }
   target.textContent = "Загружаем прогноз…";
   try {
-    const {daily} = await loadForecast(date);
+    const {daily, source} = await loadForecast(date);
     const min = daily?.temperature_2m_min?.[0];
     const max = daily?.temperature_2m_max?.[0];
     if (daily?.time?.[0] !== date || !Number.isFinite(min) || !Number.isFinite(max)) {
@@ -17,16 +17,20 @@ export async function weather(date, target) {
       return;
     }
     target.textContent = "Температура от " + min + " до " + max + " °C. ";
-    target.append(link("Open-Meteo","https://open-meteo.com/"));
+    target.append(source === "MET Norway"
+      ? link("MET Norway", "https://www.met.no/")
+      : link("Open-Meteo", "https://open-meteo.com/"));
   } catch {
     target.textContent = "Не удалось получить прогноз. Попробуйте позже.";
   }
 }
 
 async function loadForecast(date) {
+  let forecast;
   try {
-    const forecast = await api("weather/" + date, {signal: AbortSignal.timeout(8000)});
-    if (forecast?.daily) return forecast;
+    forecast = await api("weather/" + date, {signal: AbortSignal.timeout(12000)});
+    if (Number.isFinite(forecast?.daily?.temperature_2m_min?.[0])
+        && Number.isFinite(forecast?.daily?.temperature_2m_max?.[0])) return forecast;
   } catch {
     // Если сервер недоступен, пробуем исходный запрос к Open-Meteo из браузера.
   }
@@ -35,5 +39,10 @@ async function loadForecast(date) {
     latitude: "59.94", longitude: "30.31", timezone: "Europe/Moscow",
     daily: "temperature_2m_min,temperature_2m_max", start_date: date, end_date: date,
   });
-  return api(url, {signal: AbortSignal.timeout(6000)});
+  try {
+    return await api(url, {signal: AbortSignal.timeout(6000)});
+  } catch (error) {
+    if (forecast?.daily) return forecast;
+    throw error;
+  }
 }

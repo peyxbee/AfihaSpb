@@ -1,6 +1,7 @@
 import hashlib
 import ipaddress
 import json
+import math
 import os
 import secrets
 import sqlite3
@@ -8,9 +9,10 @@ import time
 from contextlib import asynccontextmanager, closing
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from threading import Lock
 from typing import Literal
 from urllib.parse import urlencode
-from urllib.request import urlopen
+from urllib.request import Request as URLRequest, urlopen
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
@@ -180,6 +182,40 @@ def user(record: Annotated[dict | None, Depends(session_profile)]):
 User = Annotated[dict, Depends(user)]
 
 
+met_forecast_lock = Lock()
+met_forecast_cache = (0, [])
+
+
+def met_forecast(day):
+    global met_forecast_cache
+    with met_forecast_lock:
+        expires, samples = met_forecast_cache
+        if time.monotonic() >= expires:
+            request = URLRequest(
+                "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=59.94&lon=30.31",
+                headers={"User-Agent": "AfihaSpb/1.0 https://peyxbee.pythonanywhere.com/"},
+            )
+            with urlopen(request, timeout=5) as response:
+                samples = json.load(response)["properties"]["timeseries"]
+            met_forecast_cache = (time.monotonic() + 3 * 3600, samples)
+
+    readings = []
+    for sample in samples:
+        moment = datetime.fromisoformat(sample["time"]).astimezone(MOSCOW)
+        if moment.date().isoformat() == day:
+            value = sample["data"]["instant"]["details"].get("air_temperature")
+            if isinstance(value, (int, float)) and math.isfinite(value):
+                readings.append(value)
+    return {
+        "source": "MET Norway",
+        "daily": {
+            "time": [day],
+            "temperature_2m_min": [min(readings, default=None)],
+            "temperature_2m_max": [max(readings, default=None)],
+        },
+    }
+
+
 @app.get("/api/weather/{forecast_date}")
 def weather_forecast(forecast_date: date):
     offset = (forecast_date - datetime.now(MOSCOW).date()).days
@@ -192,11 +228,17 @@ def weather_forecast(forecast_date: date):
         "start_date": day, "end_date": day,
     })
     try:
-        with urlopen("https://api.open-meteo.com/v1/forecast?" + query, timeout=6) as response:
+        with urlopen("https://api.open-meteo.com/v1/forecast?" + query, timeout=5) as response:
             data = json.load(response)
-        return {"daily": data["daily"]}
+        daily = data["daily"]
+        if daily["temperature_2m_min"][0] is not None and daily["temperature_2m_max"][0] is not None:
+            return {"daily": daily}
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        pass
+    try:
+        return met_forecast(day)
     except (OSError, ValueError, KeyError, TypeError):
-        raise HTTPException(502, "Не удалось получить прогноз Open-Meteo.")
+        raise HTTPException(502, "Погодные сервисы временно недоступны.")
 
 
 @app.get("/api/events")
