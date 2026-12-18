@@ -12,7 +12,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Literal
 from urllib.parse import urlencode
-from urllib.request import Request as URLRequest, urlopen
+from urllib.request import ProxyHandler, Request as URLRequest, build_opener, getproxies, urlopen
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
@@ -182,6 +182,15 @@ def user(record: Annotated[dict | None, Depends(session_profile)]):
 User = Annotated[dict, Depends(user)]
 
 
+def forecast_urlopen(request, timeout):
+    socket_path = os.getenv("DOMAIN_SOCKET", "")
+    if socket_path.startswith("/var/sockets/") and not getproxies().get("https"):
+        # ASGI PythonAnywhere может не передавать HTTPS_PROXY в процесс сайта.
+        proxy = ProxyHandler({"https": "http://proxy.server:3128"})
+        return build_opener(proxy).open(request, timeout=timeout)
+    return urlopen(request, timeout=timeout)
+
+
 met_forecast_lock = Lock()
 met_forecast_cache = (0, [])
 
@@ -195,7 +204,7 @@ def met_forecast(day):
                 "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=59.94&lon=30.31",
                 headers={"User-Agent": "AfihaSpb/1.0 https://peyxbee.pythonanywhere.com/"},
             )
-            with urlopen(request, timeout=5) as response:
+            with forecast_urlopen(request, timeout=5) as response:
                 samples = json.load(response)["properties"]["timeseries"]
             met_forecast_cache = (time.monotonic() + 3 * 3600, samples)
 
@@ -228,7 +237,7 @@ def weather_forecast(forecast_date: date):
         "start_date": day, "end_date": day,
     })
     try:
-        with urlopen("https://api.open-meteo.com/v1/forecast?" + query, timeout=5) as response:
+        with forecast_urlopen("https://api.open-meteo.com/v1/forecast?" + query, timeout=5) as response:
             data = json.load(response)
         daily = data["daily"]
         if daily["temperature_2m_min"][0] is not None and daily["temperature_2m_max"][0] is not None:
