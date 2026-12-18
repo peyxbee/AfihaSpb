@@ -1,5 +1,5 @@
 import { today, link } from "./dom.js";
-import { api } from "./account.js";
+import { api } from "./account.js?v=forecast-2";
 
 export async function weather(date, target) {
   const offset = (Date.parse(date)-Date.parse(today))/86400000;

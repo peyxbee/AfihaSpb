@@ -1,8 +1,8 @@
-import { account, api, favoriteButton } from "./account.js";
+import { account, api, favoriteButton } from "./account.js?v=forecast-2";
 import { $, root, displayDate, element, link } from "./dom.js";
 import { calendar } from "./calendar.js";
 import { filters } from "./filters.js";
-import { weather } from "./weather.js";
+import { weather } from "./weather.js?v=forecast-2";
 function photo(event, className) {
   const img = element("img", "", className);
   img.src = new URL(event.image, root);
