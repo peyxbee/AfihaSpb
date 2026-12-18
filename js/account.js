@@ -1,16 +1,59 @@
-export async function api(path, method = "GET", body) {
-  const response = await fetch("/api/" + path,{
-    method, headers:body ? {"Content-Type":"application/json"} : {},
-    body:body ? JSON.stringify(body) : undefined
+const MAX_ACTIVE = 2;
+const MAX_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 250;
+
+const waiting = [];
+let active = 0;
+
+function startNext() {
+  while (active < MAX_ACTIVE && waiting.length) {
+    const { run, resolve, reject } = waiting.shift();
+    active++;
+    Promise.resolve().then(run).then(resolve, reject).finally(() => {
+      active--;
+      startNext();
+    });
+  }
+}
+
+function enqueue(run) {
+  return new Promise((resolve, reject) => {
+    waiting.push({ run, resolve, reject });
+    startNext();
   });
-  if (!response.ok) {
-    const data = await response.json();
-    const error = new Error(typeof data.detail === "string" ? data.detail : "Проверьте введённые данные.");
+}
+
+export async function api(path, {json, ...options} = {}) {
+  const url = path instanceof URL ? path : "/api/" + path.replace(/^\/?(?:api\/)?/, "");
+  if (json !== undefined) {
+    options.headers = new Headers(options.headers);
+    options.headers.set("Content-Type", "application/json");
+    options.body = JSON.stringify(json);
+  }
+
+  for (let attempt = 1; ; attempt++) {
+    const {response, data} = await enqueue(async () => {
+      const response = await fetch(url, options);
+      const data = response.status === 204 ? null : await response.json().catch(() => null);
+      return {response, data};
+    });
+
+    if (response.ok) return data;
+    if (response.status === 429 && attempt < MAX_ATTEMPTS) {
+      await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS * 2 ** (attempt - 1)));
+      continue;
+    }
+
+    const fallback = response.status === 429
+      ? "Слишком много запросов. Попробуйте позже."
+      : "Не удалось выполнить запрос (HTTP " + response.status + ").";
+    const error = new Error(typeof data?.detail === "string" && data.detail ? data.detail : fallback);
     error.status = response.status;
     throw error;
   }
-  return response.status === 204 ? null : response.json();
 }
+
+
 export async function account(validate) {
   const user = await api("session");
   const nav = document.querySelector(".site-nav");
@@ -23,7 +66,7 @@ export async function account(validate) {
     logout.className = "button button--secondary";
     logout.textContent = "Выйти";
     logout.onclick = async () => {
-      try { await api("logout","POST"); location.reload(); }
+      try { await api("logout", {method: "POST"}); location.reload(); }
       catch { logout.textContent = "Повторить выход"; }
     };
     nav.append(logout);
@@ -68,10 +111,10 @@ export async function account(validate) {
       let created = false;
       try {
         if (registering) {
-          await api("register", "POST", {name, email, password});
+          await api("register", {method: "POST", json: {name, email, password}});
           created = true;
         }
-        await api("login", "POST", {email, password});
+        await api("login", {method: "POST", json: {email, password}});
         location.reload();
       } catch (error) {
         if (created) changeMode();
@@ -91,7 +134,7 @@ export function favoriteButton(event, saved, onChange) {
   button.onclick = async () => {
     button.disabled = true;
     try {
-      await api("favorites/"+event.id,saved ? "DELETE" : "PUT");
+      await api("favorites/" + event.id, {method: saved ? "DELETE" : "PUT"});
       saved = !saved;
       label();
       onChange?.();
@@ -100,6 +143,3 @@ export function favoriteButton(event, saved, onChange) {
   };
   return button;
 }
-
-
-
