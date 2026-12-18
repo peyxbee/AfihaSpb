@@ -6,9 +6,11 @@ import secrets
 import sqlite3
 import time
 from contextlib import asynccontextmanager, closing
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlencode
+from urllib.request import urlopen
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
@@ -176,6 +178,25 @@ def user(record: Annotated[dict | None, Depends(session_profile)]):
 
 
 User = Annotated[dict, Depends(user)]
+
+
+@app.get("/api/weather/{forecast_date}")
+def weather_forecast(forecast_date: date):
+    offset = (forecast_date - datetime.now(MOSCOW).date()).days
+    if not 0 <= offset < 16:
+        raise HTTPException(422, "Дата вне доступного периода прогноза.")
+    day = forecast_date.isoformat()
+    query = urlencode({
+        "latitude": "59.94", "longitude": "30.31", "timezone": "Europe/Moscow",
+        "daily": "temperature_2m_min,temperature_2m_max",
+        "start_date": day, "end_date": day,
+    })
+    try:
+        with urlopen("https://api.open-meteo.com/v1/forecast?" + query, timeout=6) as response:
+            data = json.load(response)
+        return {"daily": data["daily"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        raise HTTPException(502, "Не удалось получить прогноз Open-Meteo.")
 
 
 @app.get("/api/events")
