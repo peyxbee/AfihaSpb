@@ -609,3 +609,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--color-accent-ho
 .site-nav { flex-wrap: wrap; overflow-wrap: anywhere; }
 .event-detail__info .button { margin: .25rem; }
 
+
+#admin-login[hidden] { display: none; }
+#admin-messages { overflow-wrap: anywhere; }
+#admin-messages article { margin-block: 1rem; }

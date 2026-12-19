@@ -29,6 +29,7 @@ DATABASE = Path(os.environ.get("AFISHA_DB", ROOT / "data" / "afisha.sqlite3"))
 EVENTS = json.loads((ROOT / "data/events.json").read_text(encoding="utf-8"))
 EVENT_OFFSETS = {event["slug"]: event["dayOffset"] for event in EVENTS}
 MOSCOW = timezone(timedelta(hours=3))
+ADMIN_TOKEN_FILE = DATABASE.with_name(".afisha-admin.key")
 hasher = PasswordHasher()
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
@@ -357,15 +358,22 @@ def feedback(data: Message, request: Request, db: DB):
 @app.get("/api/admin/feedback")
 def admin_feedback(
     db: DB,
+    response: Response,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(feedback_bearer)],
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
 ):
-    admin_token = os.getenv("AFISHA_ADMIN_TOKEN", "")
+    admin_token = os.getenv("AFISHA_ADMIN_TOKEN", "").strip()
+    if not admin_token and credentials is not None:
+        try:
+            admin_token = ADMIN_TOKEN_FILE.read_text(encoding="ascii").strip()
+        except (OSError, UnicodeError):
+            pass
     if not admin_token or credentials is None or not secrets.compare_digest(
         credentials.credentials.encode(), admin_token.encode()
     ):
-        raise HTTPException(401, "Требуется токен администратора.", headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(401, "Требуется токен администратора.", headers={"WWW-Authenticate": "Bearer", "Cache-Control": "no-store"})
+    response.headers["Cache-Control"] = "no-store"
     return [dict(row) for row in db.execute("""SELECT id,name,email,topic,message,created_at
         FROM feedback ORDER BY id DESC LIMIT ? OFFSET ?""", (limit, offset))]
 
@@ -382,6 +390,11 @@ def event_page(slug: str, db: DB):
     if slug != canonical_slug:
         return RedirectResponse("/events/" + canonical_slug, status_code=308)
     return FileResponse(ROOT / "event.html")
+
+
+@app.get("/admin", include_in_schema=False)
+def admin_page():
+    return FileResponse(ROOT / "admin.html", headers={"X-Robots-Tag": "noindex", "Cache-Control": "no-store"})
 
 
 @app.get("/")

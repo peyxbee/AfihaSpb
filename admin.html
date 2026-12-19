@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Обратная связь — ВЫХОДИ В ГОРОД</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="/images/logo.svg">
+  <script type="module" src="/js/admin.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="logo" href="/">
+        <img src="/images/logo.svg" alt="">
+        <span>ВЫХОДИ В ГОРОД</span>
+      </a>
+    </div>
+  </header>
+  <main class="container section">
+    <h1>Обратная связь</h1>
+    <section class="content-panel">
+      <form class="contact-form" id="admin-login" method="post">
+        <div class="form-field">
+          <label for="admin-token">Токен администратора</label>
+          <input id="admin-token" type="password" autocomplete="off" required>
+        </div>
+        <button class="button" type="submit">Войти</button>
+      </form>
+      <p id="admin-status" role="status" aria-live="polite"></p>
+      <div id="admin-results" hidden>
+        <button class="button button--secondary" type="button" id="admin-logout">Выйти</button>
+        <div id="admin-messages"></div>
+        <nav aria-label="Страницы обращений">
+          <button class="button button--secondary" type="button" id="admin-prev">Назад</button>
+          <button class="button button--secondary" type="button" id="admin-next">Далее</button>
+        </nav>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
